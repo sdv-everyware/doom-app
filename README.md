@@ -59,21 +59,21 @@ downloaded before, `FREEDOOM_ZIP=<file>`), checks the zip's size and SHA-256 aga
 pinned in the script and writes `wad/freedoom2.wad` with its license `wad/COPYING.txt`. GitHub
 publishes no digest for the asset: the pinned hash is the one recorded at our first download. The
 WAD is never in git. With the WAD it writes `wad/Android.bp`, the module `doom_app_freedoom2_wad`,
-which puts it read-only at `/vendor/etc/doom/freedoom2.wad`, `doom_app`'s default.
+which puts it read-only at `/product/etc/doom/freedoom2.wad`, `doom_app`'s default.
 
 The engine parses the WAD, its settings and its saves with C of the 1990s, so `doom_app` checks
 the WAD's absolute path (the one the engine opens) from `/` down: every directory and the WAD
 belong to root, Android's system user or its own user, and nobody else may write them; run as
 root, a directory of the shell user fails. Settings and saves go to `--data-path` (default
-`/data/vendor/everyware/doom`), which must be the user's alone (0700; made so when missing).
+`/data/everyware/doom`), which must be the user's alone (0700; made so when missing).
 Without arguments for the engine it starts straight into the first map (`-skill 3 -warp 1`), no
 menu.
 
 ## In an image: EVERYWARE_GAME
 
 The game is experimental and off by default. A board product inherits `product/doom.mk`
-(device-rb3 does); with `EVERYWARE_GAME=true` the image gets `doom_app` (`/vendor/bin`), the WAD,
-the game's service and `ro.vendor.everyware.game=true`, by which the panel shows its game
+(device-rb3 does); with `EVERYWARE_GAME=true` the image gets `doom_app` (`/product/bin`), the WAD,
+the game's service and `ro.everyware.game=true`, by which the panel shows its game
 button:
 
 ```bash
@@ -84,12 +84,12 @@ bash -c 'source device/rb3/sdv_media_db845c/tools/env.sh >/dev/null && EVERYWARE
 ## How it starts
 
 In an image with the game, init starts `doom_app` when the panel runs: the service
-`everyware_game` (`product/everyware_game.rc`, installed in `/vendor/etc/init/everyware/`, a
+`everyware_game` (`product/everyware_game.rc`, installed in `/product/etc/init/everyware/`, a
 directory the board's root init imports) starts on `init.svc.smarthome=running`, as root with
-`XDG_RUNTIME_DIR=/data/vendor/everyware/run`: the panel's Wayland socket there is root's alone. It
-runs in the SELinux domain `everyware_game` (device-rb3 `sepolicy/vendor/everyware_game.te`): the
+`XDG_RUNTIME_DIR=/data/everyware/run`: the panel's Wayland socket there is root's alone. It
+runs in the SELinux domain `everyware_game` (device-rb3 `sepolicy/product/everyware_game.te`): the
 panel's socket, the keys' FIFO it makes next to it (labeled `everyware_game_fifo`, which the panel
-may write), the WAD in `/vendor/etc/doom`, its data in `/data/vendor/everyware/doom`
+may write), the WAD in `/product/etc/doom`, its data in `/data/everyware/doom`
 (`everyware_game_data_file`); no GPU, no network. When the panel goes away the game waits for it
 and reaches it again; when the game ends, init starts it again. The panel's other processes and
 their domains: everyware's `docs/concepts/9-starting-the-app.md`.
@@ -97,12 +97,12 @@ their domains: everyware's `docs/concepts/9-starting-the-app.md`.
 ## Run (RB3, from adb)
 
 The panel runs with `--wayland-zones`, and shows the game button only with
-`ro.vendor.everyware.game=true`: an image without the game gets it once per boot, as root, before
-the panel starts (`adb shell setprop ro.vendor.everyware.game true`, then start the panel again).
+`ro.everyware.game=true`: an image without the game gets it once per boot, as root, before
+the panel starts (`adb shell setprop ro.everyware.game true`, then start the panel again).
 Where the panel's socket is decides how `doom_app` runs:
 
 - **The panel started by init** (its APEX), or by `run-smarthome-rb3.sh` on an image with that
-  APEX: the socket and the FIFO are in the panel's runtime directory `/data/vendor/everyware/run`
+  APEX: the socket and the FIFO are in the panel's runtime directory `/data/everyware/run`
   (0750 root:oem_2900). Only root enters it, so `doom_app` runs as root (`adb root`). With the game
   in the image:
 
@@ -116,10 +116,10 @@ Where the panel's socket is decides how `doom_app` runs:
   ```bash
   adb root
   adb shell 'mkdir -p /data/vendor/doom && chmod 0700 /data/vendor/doom'
-  adb push out_rb3/target/product/sdv_media_db845c/vendor/bin/doom_app /data/vendor/doom/
+  adb push out_rb3/target/product/sdv_media_db845c/product/bin/doom_app /data/vendor/doom/
   adb push wad/freedoom2.wad /data/vendor/doom/
   adb shell 'chmod 0644 /data/vendor/doom/freedoom2.wad'
-  adb shell 'XDG_RUNTIME_DIR=/data/vendor/everyware/run nohup /data/vendor/doom/doom_app \
+  adb shell 'XDG_RUNTIME_DIR=/data/everyware/run nohup /data/vendor/doom/doom_app \
       --wad /data/vendor/doom/freedoom2.wad --data-path /data/vendor/doom/state \
       > /data/vendor/doom/doom.log 2>&1 &'
   ```
@@ -137,7 +137,7 @@ Where the panel's socket is decides how `doom_app` runs:
 
   ```bash
   adb shell 'mkdir -p /data/local/tmp/doom && chmod 0700 /data/local/tmp/doom'
-  adb push out_rb3/target/product/sdv_media_db845c/vendor/bin/doom_app /data/local/tmp/doom/
+  adb push out_rb3/target/product/sdv_media_db845c/product/bin/doom_app /data/local/tmp/doom/
   adb push wad/freedoom2.wad /data/local/tmp/doom/
   adb shell 'chmod 0644 /data/local/tmp/doom/freedoom2.wad'
   adb shell 'cd /data/local/tmp/doom && nohup ./doom_app --wad /data/local/tmp/doom/freedoom2.wad \
@@ -147,7 +147,7 @@ Where the panel's socket is decides how `doom_app` runs:
 `--socket` and `--keys` name the panel's socket and the FIFO when they are elsewhere. `doom_app`
 refuses a FIFO of another user: after a run as root, a run as the shell user (or the other way
 round) first removes the old one (`adb shell rm /data/local/tmp/har-game-keys`, as the user who
-made it, or the one in `/data/vendor/everyware/run` as root).
+made it, or the one in `/data/everyware/run` as root).
 
 ## Not verified
 

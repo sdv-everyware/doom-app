@@ -13,13 +13,13 @@
 # started when the panel runs. It waits for the panel and reaches it again when the panel comes
 # back; paused while its dialog is closed. Root, because the panel's Wayland socket in its runtime
 # directory (0750 root:oem_2900) is root's alone, and the keys' FIFO it makes there is root's
-# too. SELinux domain everyware_game (the board's sepolicy/vendor).
-service everyware_game /vendor/bin/doom_app
+# too. SELinux domain everyware_game (the board's sepolicy/product).
+service everyware_game /product/bin/doom_app
     class main
     user root
     group root
     disabled
-    setenv XDG_RUNTIME_DIR /data/vendor/everyware/run
+    setenv XDG_RUNTIME_DIR /data/everyware/run
 
 on property:init.svc.smarthome=running
     start everyware_game
