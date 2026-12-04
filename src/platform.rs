@@ -33,7 +33,7 @@ use std::cell::RefCell;
 use std::ffi::{c_char, c_int, c_uchar, c_uint, CStr};
 use std::time::{Duration, Instant};
 
-extern "C" {
+unsafe extern "C" {
     /// doomgeneric.c: the frame the engine drew, frame_size() words 0x00RRGGBB.
     #[allow(non_upper_case_globals)]
     static DG_ScreenBuffer: *mut u32;
@@ -211,14 +211,14 @@ pub fn with<R>(f: impl FnOnce(&mut Platform) -> R) -> R {
 
 /// The engine starts: the FIFO is open, the panel is reached when the game waits for it
 /// (main.rs).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn DG_Init() {
     let (width, height) = frame_size();
     log::info!("doom-app: the engine starts ({width}x{height})");
 }
 
 /// The engine drew a frame into DG_ScreenBuffer: to the zone, as the newest frame (zone.rs).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn DG_DrawFrame() {
     let (width, height) = frame_size();
     // SAFETY: doomgeneric_Create allocated the buffer (DOOMGENERIC_RESX * DOOMGENERIC_RESY
@@ -236,13 +236,13 @@ pub extern "C" fn DG_DrawFrame() {
 
 /// The engine waits for its next tic: the panel's events meanwhile (a frame callback sends the
 /// waiting frame, a hide pauses the game at the next tic).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn DG_SleepMs(ms: u32) {
     with(|p| p.dispatch(ms));
 }
 
 /// The game's clock, which stands still while the game pauses.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn DG_GetTicksMs() -> u32 {
     with(|p| p.clock.ms(Instant::now()))
 }
@@ -252,7 +252,7 @@ pub extern "C" fn DG_GetTicksMs() -> u32 {
 /// # Safety
 ///
 /// The engine passes two valid pointers.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn DG_GetKey(pressed: *mut c_int, key: *mut c_uchar) -> c_int {
     match with(Platform::next_key) {
         Some((code, down)) if !pressed.is_null() && !key.is_null() => {
@@ -272,7 +272,7 @@ pub unsafe extern "C" fn DG_GetKey(pressed: *mut c_int, key: *mut c_uchar) -> c_
 /// # Safety
 ///
 /// `title` is null or a C string.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn DG_SetWindowTitle(title: *const c_char) {
     if !title.is_null() {
         // SAFETY: the caller's contract.
