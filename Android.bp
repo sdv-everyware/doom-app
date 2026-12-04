@@ -33,7 +33,7 @@ cc_defaults {
         "-DDOOMGENERIC_RESX=320",
         "-DDOOMGENERIC_RESY=200",
     ],
-    vendor_available: true,
+    product_available: true,
     arch: {
         riscv64: {
             enabled: false,
@@ -122,9 +122,9 @@ rust_binary {
         // not carry it (the panel gets it with the server shim)
         "libffi",
     ],
-    // on the vendor partition, where the board's policy labels it (everyware_game); its service
-    // is product/everyware_game.rc
-    vendor: true,
+    // on the product partition, beside the renderer, whose libraries are built for it only;
+    // the product's policy labels it (everyware_game); its service is product/everyware_game.rc
+    product_specific: true,
     prefer_rlib: true,
     arch: {
         riscv64: {
